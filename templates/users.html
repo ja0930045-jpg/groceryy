@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Store accounts{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <div class="eyebrow">STORE ACCESS</div>
+    <h1>Staff accounts</h1>
+    <p class="muted">Staff and cashiers you add here can access only this store.</p>
+  </div>
+  <button class="help-trigger" type="button" data-help-key="user_role" aria-label="About staff roles">i</button>
+</div>
+<section class="panel">
+  <div class="panel-heading">
+    <div><h2>Add a staff account</h2><p>Create a separate sign-in for someone you authorize to help in this store.</p></div>
+  </div>
+  <form class="form-grid" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label><span class="field-label-text">Username</span><input name="username" minlength="3" maxlength="32" autocomplete="off" required></label>
+    <label><span class="field-label-text">Temporary password</span><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+    <label>
+      <span class="field-label-text">Role</span>
+      <select name="role" required>
+        <option value="Staff">Staff — products and checkout</option>
+        <option value="Cashier">Cashier — checkout and drawer operations</option>
+      </select>
+    </label>
+    <div class="form-actions"><button class="button primary" type="submit">Create account</button></div>
+  </form>
+</section>
+<section class="panel">
+  <div class="panel-heading">
+    <div><h2>Accounts in this store</h2><p>Role and active status are checked by the server on every request.</p></div>
+  </div>
+  {% if users %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for user in users %}
+        <tr>
+          <td class="strong">{{ user.username }}{% if user.id == session.get('user_id') %}<small class="table-subtext">You · Owner</small>{% endif %}</td>
+          <td>
+            {% if user.role == 'Owner' %}
+              <span class="status-badge good">Owner</span>
+            {% else %}
+              <form class="row-actions" method="post" action="{{ url_for('update_user_role', user_id=user.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <select name="role" aria-label="Role for {{ user.username }}">
+                  <option value="Staff" {% if user.role == 'Staff' %}selected{% endif %}>Staff</option>
+                  <option value="Cashier" {% if user.role == 'Cashier' %}selected{% endif %}>Cashier</option>
+                </select>
+                <button class="button secondary compact-button" type="submit">Save role</button>
+              </form>
+            {% endif %}
+          </td>
+          <td><span class="status-badge {{ 'good' if user.is_active else 'warning' }}">{{ 'Active' if user.is_active else 'Inactive' }}</span></td>
+          <td>
+            {% if user.role != 'Owner' %}
+            <form method="post" action="{{ url_for('toggle_user', user_id=user.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="button secondary compact-button" type="submit">{{ 'Deactivate' if user.is_active else 'Reactivate' }}</button>
+            </form>
+            {% else %}<span class="muted">Owner account</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty-state small"><strong>No accounts found</strong></div>{% endif %}
+</section>
+{% endblock %}

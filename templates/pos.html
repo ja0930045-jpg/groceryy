@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block title %}Checkout{% endblock %}
+{% block body_class %}pos-page{% endblock %}
+{% block head %}
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
+<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js" defer></script>
+<script src="{{ url_for('static', filename='js/barcode-camera.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/pos.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="pos-page-root" data-drawer-id="{{ drawer.id if drawer else '' }}"
+     data-can-discount="{{ 1 if current_role == 'Owner' else 0 }}"
+     data-can-change-price="{{ 1 if current_role == 'Owner' else 0 }}">
+  <div class="pos-heading">
+    <div>
+      <div class="eyebrow">POINT OF SALE</div>
+      <h1>Checkout</h1>
+      <p class="muted">Scan, add items, and take payment in physical cash.</p>
+    </div>
+    <div class="pos-heading-actions">
+      {% if drawer %}
+      <a class="drawer-indicator open" data-tour-target="drawer-status" href="{{ url_for('cash_management') }}"><span></span> Drawer session open</a>
+      {% else %}
+      <a class="drawer-indicator closed" data-tour-target="drawer-status" href="{{ url_for('cash_management') }}"><span></span> Open drawer to start</a>
+      {% endif %}
+      <button class="help-trigger" type="button" data-help-key="drawer_session" aria-label="About drawer sessions">i</button>
+    </div>
+  </div>
+
+  <div class="pos-workspace">
+    <section class="pos-card pos-items-card" aria-labelledby="items-title">
+      <div class="pos-card-heading">
+        <div>
+          <h2 id="items-title">Add items</h2>
+          <p>Scan a barcode, search the catalog, or enter an item manually.</p>
+        </div>
+        <span class="pos-heading-icon" aria-hidden="true">▣</span>
+      </div>
+
+      <div class="scanner-box">
+        <form id="scan-form" class="scan-form">
+          <div class="field-help-wrap"><label for="barcode-input"><span class="field-label-text">Barcode</span></label><button class="help-trigger" type="button" data-help-key="barcode_input" aria-label="About barcode input">i</button></div>
+          <div class="scan-input-wrap">
+            <span aria-hidden="true">⌕</span>
+            <input id="barcode-input" autocomplete="off" placeholder="Click here, then scan barcode" aria-label="Scan or enter a barcode">
+            <button class="button pos-blue" type="submit">Add</button>
+            <button class="help-trigger" type="button" data-help-key="barcode_add" aria-label="About adding a barcode item">i</button>
+          </div>
+        </form>
+        <div class="help-action-row">
+          <button id="open-camera" class="button secondary camera-open" type="button">◎ Scan with camera</button>
+          <button class="help-trigger" type="button" data-help-key="camera_scan" aria-label="About camera scanning">i</button>
+        </div>
+        <div class="scanner-hint"><span class="scanner-live-dot"></span> USB scanner or camera · Barcode never deducts stock by itself</div>
+      </div>
+
+      <div class="product-search">
+        <div class="field-help-wrap"><label for="product-search-input"><span class="field-label-text">Find a registered product</span></label><button class="help-trigger" type="button" data-help-key="product_search" aria-label="About product search">i</button></div>
+        <div class="product-search-wrap">
+          <input id="product-search-input" type="search" autocomplete="off" placeholder="Search products by name or category" aria-controls="product-search-results" aria-expanded="false">
+          <div id="product-search-results" class="product-search-results" role="listbox" hidden></div>
+        </div>
+      </div>
+
+      <div class="manual-actions">
+        <div class="help-action-row">
+          <button id="open-manual-item" class="button manual-button action-choice-button" type="button"><span class="desktop-action-label">&#65291; Add Item (No Barcode)</span><span class="mobile-action-label"><span class="action-choice-icon" aria-hidden="true">+</span><span class="action-choice-copy"><strong>Add item</strong><small>No barcode</small></span></span></button>
+          <button class="help-trigger" type="button" data-help-key="manual_item" aria-label="About manual items">i</button>
+        </div>
+        <div class="help-action-row">
+          <button id="open-weighed-item" class="button secondary action-choice-button" type="button"><span class="desktop-action-label">&#9878; Weighed Item</span><span class="mobile-action-label"><span class="action-choice-icon" aria-hidden="true">&#9878;</span><span class="action-choice-copy"><strong>Weighed item</strong><small>By weight</small></span></span></button>
+          <button class="help-trigger" type="button" data-help-key="weighed_item" aria-label="About weighed items">i</button>
+        </div>
+      </div>
+
+      <div id="pos-message" class="pos-message" role="status" aria-live="polite"></div>
+      <div class="cart-title-row" data-tour-target="current-cart">
+        <div><h3>Current cart <button class="help-trigger" type="button" data-help-key="current_cart" aria-label="About the current cart">i</button></h3><span><b id="cart-count">0</b> distinct items · <b id="cart-quantity">0</b> total quantity</span></div>
+        <div class="help-action-row">
+          <button id="clear-cart" class="text-button danger-text" type="button" disabled>Clear cart</button>
+          <button class="help-trigger" type="button" data-help-key="clear_cart" aria-label="About clearing the cart">i</button>
+        </div>
+      </div>
+      <div id="cart-empty" class="cart-empty">
+        <span class="empty-cart-icon" aria-hidden="true">▣</span>
+        <strong>Your cart is ready</strong>
+        <p>Scan a product or add an item to begin.</p>
+      </div>
+      <div id="cart-list" class="pos-cart-list" hidden aria-live="polite"></div>
+    </section>
+
+    <aside class="pos-card checkout-card" aria-label="Sale summary and payment">
+      <div class="pos-card-heading">
+        <div><h2>Sale summary</h2><p>Cash payment · Philippine Peso</p></div>
+        <span class="cash-only-badge">CASH ONLY</span>
+      </div>
+
+      <section class="discount-section" aria-labelledby="discount-title" {% if current_role != 'Owner' %}hidden{% endif %}>
+        <div class="checkout-section-title" data-tour-target="discount-options"><h3 id="discount-title">Discount options <button class="help-trigger" type="button" data-help-key="apply_discount" aria-label="About discounts">i</button></h3><span>Optional</span></div>
+        <div class="discount-controls">
+          <div class="field-help-wrap"><label for="discount-scope"><span class="field-label-text">Apply to</span></label><button class="help-trigger" type="button" data-help-key="apply_scope" aria-label="About discount scope">i</button></div>
+          <select id="discount-scope">
+            <option value="transaction">Whole transaction</option>
+            <option value="selected">Selected cart items</option>
+          </select>
+          <div class="discount-input-row">
+            <div class="help-control-group">
+              <select id="discount-type" aria-label="Discount type">
+                <option value="percent">Percentage</option>
+                <option value="fixed">Fixed amount</option>
+              </select>
+              <button class="help-trigger" type="button" data-help-key="discount_type" aria-label="About discount type">i</button>
+            </div>
+            <div class="help-control-group">
+              <input id="discount-value" type="number" min="0.01" step="0.01" placeholder="e.g. 10" inputmode="decimal" aria-label="Discount value">
+              <button class="help-trigger" type="button" data-help-key="discount_value" aria-label="About custom discount value">i</button>
+            </div>
+            <button id="apply-discount" class="button secondary" type="button">Apply</button>
+            <button class="help-trigger" type="button" data-help-key="apply_discount" aria-label="About applying a discount">i</button>
+          </div>
+          <div class="discount-presets-row">
+            <div id="discount-presets" class="discount-presets" aria-label="Discount shortcuts">
+              <button type="button" data-discount-value="5">5%</button>
+              <button type="button" data-discount-value="10">10%</button>
+              <button type="button" data-discount-value="15">15%</button>
+              <button type="button" data-discount-value="20">20%</button>
+            </div>
+            <button class="help-trigger" type="button" data-help-key="discount_presets" aria-label="About quick discount buttons">i</button>
+          </div>
+          <small id="discount-hint">Choose a discount and apply it intentionally.</small>
+          <div id="discount-message" class="inline-message" role="status" aria-live="polite"></div>
+          <div class="help-action-row">
+            <button id="clear-discounts" class="text-button" type="button">Clear manual discounts</button>
+            <button class="help-trigger" type="button" data-help-key="clear_discounts" aria-label="About clearing discounts">i</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="coupon-section" aria-labelledby="coupon-title">
+        <div class="checkout-section-title" data-tour-target="coupon-options"><h3 id="coupon-title">Coupon code <button class="help-trigger" type="button" data-help-key="coupon_errors" aria-label="About coupon rules and messages">i</button></h3><span>Optional</span></div>
+        <div class="coupon-input-row">
+        <div class="help-control-group">
+          <input id="coupon-code" type="text" maxlength="64" autocomplete="off" placeholder="Enter coupon code">
+          <button class="help-trigger" type="button" data-help-key="coupon_code" aria-label="About coupon code input">i</button>
+        </div>
+        <div class="help-control-group">
+          <button id="apply-coupon" class="button secondary" type="button">Apply</button>
+          <button class="help-trigger" type="button" data-help-key="apply_coupon" aria-label="About applying a coupon">i</button>
+        </div>
+        </div>
+        <div id="coupon-message" class="inline-message" role="status" aria-live="polite"></div>
+      </section>
+
+      <div class="order-summary pos-order-summary">
+        <div><span>Subtotal <button class="help-trigger" type="button" data-help-key="summary_subtotal" aria-label="About subtotal">i</button></span><strong id="subtotal">₱0.00</strong></div>
+        <div><span>Discounts <button class="help-trigger" type="button" data-help-key="summary_discounts" aria-label="About discounts total">i</button></span><strong id="discount-total">−₱0.00</strong></div>
+        <div><span>Coupon <button class="help-trigger" type="button" data-help-key="summary_coupon" aria-label="About coupon total">i</button></span><strong id="coupon-total">−₱0.00</strong></div>
+        <div class="total-row"><span>Amount due <button class="help-trigger" type="button" data-help-key="summary_due" aria-label="About amount due">i</button></span><strong id="total">₱0.00</strong></div>
+      </div>
+
+      <section class="cash-payment-section" data-tour-target="cash-payment" aria-labelledby="cash-title">
+        <div class="checkout-section-title"><h3 id="cash-title">Cash payment</h3><span class="cash-tag">₱ PHP</span></div>
+        <div class="field-help-wrap"><label class="cash-label" for="cash-received"><span class="field-label-text">Cash received</span></label><button class="help-trigger" type="button" data-help-key="cash_received" aria-label="About cash received">i</button></div>
+        <div class="cash-input-wrap"><span>₱</span><input id="cash-received" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+        <div class="quick-cash-row">
+          <div class="quick-cash" aria-label="Quick cash amounts">
+            <button type="button" data-cash-amount="100">₱100</button>
+            <button type="button" data-cash-amount="200">₱200</button>
+            <button type="button" data-cash-amount="500">₱500</button>
+            <button type="button" data-cash-amount="1000">₱1,000</button>
+            <button id="exact-cash" type="button">Exact</button>
+          </div>
+          <button class="help-trigger" type="button" data-help-key="quick_cash" aria-label="About quick cash buttons">i</button>
+        </div>
+        <div class="change-line"><span>Change to return <button class="help-trigger" type="button" data-help-key="change_due" aria-label="About customer change">i</button></span><strong id="change-due">₱0.00</strong></div>
+        <div id="payment-message" class="payment-message" role="status" aria-live="polite"></div>
+        <div class="payment-actions">
+          <button id="complete-sale" class="button complete-payment" type="button" disabled>
+            <span aria-hidden="true">✓</span> Complete Cash Payment
+          </button>
+          <button class="help-trigger" type="button" data-help-key="complete_payment" aria-label="About completing a cash payment">i</button>
+        </div>
+        {% if not drawer %}<p class="drawer-required">A drawer session must be open before checkout. <a href="{{ url_for('cash_management') }}">Open drawer setup</a>.</p>{% endif %}
+        <p class="cash-note">Inventory updates only after the cash sale is successfully saved.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<div id="camera-modal" class="pos-modal" role="dialog" aria-modal="true" aria-labelledby="camera-title" hidden>
+  <section class="pos-dialog camera-dialog">
+    <div class="modal-heading"><div><div class="eyebrow">BARCODE SCANNER</div><h2 id="camera-title">Scan a product barcode</h2></div><button class="icon-button" data-close-modal="camera-modal" type="button" aria-label="Close camera">×</button></div>
+    <p id="camera-status" class="camera-status" role="status" aria-live="polite">Allow camera access to start continuous scanning.</p>
+    <label class="camera-picker-label" for="camera-picker" hidden>Choose camera</label>
+    <select id="camera-picker" class="camera-picker" aria-label="Choose camera" hidden></select>
+    <div class="camera-preview"><video id="camera-video" playsinline autoplay muted></video><span class="camera-reticle" aria-hidden="true"></span></div>
+    <div class="camera-actions">
+      <button id="start-camera" class="button pos-blue" type="button">Start camera</button>
+      <button id="stop-camera" class="button secondary" type="button" disabled>Stop camera</button>
+    </div>
+    <p class="camera-hint">Scanning runs in this browser. Camera permission and HTTPS (or localhost) are required. <button class="help-trigger" type="button" data-help-key="camera_permission" aria-label="About camera permission requirements">i</button></p>
+  </section>
+</div>
+
+<div id="unknown-barcode-modal" class="pos-modal" role="dialog" aria-modal="true" aria-labelledby="unknown-title" hidden>
+  <section class="pos-dialog compact-dialog">
+    <div class="modal-heading"><div><div class="eyebrow">BARCODE NOT REGISTERED</div><h2 id="unknown-title">No product found</h2></div><button class="icon-button" data-close-modal="unknown-barcode-modal" type="button" aria-label="Close">×</button></div>
+    <p id="unknown-barcode-text" class="dialog-copy"></p>
+    <div class="dialog-actions">
+      <button id="unknown-manual" class="button pos-blue" type="button">Add Item Manually</button>
+      {% if current_role in ('Owner', 'Staff') %}<a id="unknown-register" class="button secondary" href="#" target="_blank" rel="noopener">Register as a New Product</a>{% endif %}
+      <button class="button text-action" data-close-modal="unknown-barcode-modal" type="button">Cancel</button>
+    </div>
+  </section>
+</div>
+
+<div id="manual-item-modal" class="pos-modal" role="dialog" aria-modal="true" aria-labelledby="manual-title" hidden>
+  <section class="pos-dialog">
+    <div class="modal-heading"><div><div class="eyebrow">NO BARCODE REQUIRED</div><h2 id="manual-title">Add a manual item</h2></div><button class="icon-button" data-close-modal="manual-item-modal" type="button" aria-label="Close">×</button></div>
+    <p class="dialog-copy">Temporary items appear on this sale only and do not change inventory. <button class="help-trigger" type="button" data-help-key="manual_temporary" aria-label="About temporary and permanent items">i</button></p>
+    <form id="manual-item-form" class="pos-form-grid">
+      <div class="field-help-wrap full"><label class="pos-field"><span class="field-label-text">Product name</span><input id="manual-name" maxlength="160" required placeholder="e.g. Plastic bag"></label><button class="help-trigger" type="button" data-help-key="manual_name" aria-label="About item name">i</button></div>
+      <div class="field-help-wrap"><label class="pos-field"><span class="field-label-text">Selling price per unit</span><input id="manual-price" type="number" min="0" step="0.01" inputmode="decimal" required placeholder="0.00"></label><button class="help-trigger" type="button" data-help-key="manual_price" aria-label="About manual item price">i</button></div>
+      <div class="field-help-wrap"><label class="pos-field"><span class="field-label-text">Quantity</span><input id="manual-quantity" type="number" min="0.001" step="0.001" inputmode="decimal" required value="1"></label><button class="help-trigger" type="button" data-help-key="manual_quantity" aria-label="About manual item quantity">i</button></div>
+      <div class="field-help-wrap"><label class="pos-field"><span class="field-label-text">Unit</span><select id="manual-unit">{% for unit in ['Pieces', 'Packs', 'Boxes', 'Bottles', 'Cans', 'Kilograms (kg)', 'Grams (g)', 'Liters (L)', 'Milliliters (mL)'] %}<option value="{{ unit }}">{{ unit }}</option>{% endfor %}</select></label><button class="help-trigger" type="button" data-help-key="manual_unit" aria-label="About manual item unit">i</button></div>
+      <div class="field-help-wrap"><label class="pos-field"><span class="field-label-text">Category <span class="optional-note">Optional</span></span><select id="manual-category"><option value="">Uncategorized</option>{% for category in categories %}<option value="{{ category.name }}">{{ category.icon }} {{ category.name }}</option>{% endfor %}</select></label><button class="help-trigger" type="button" data-help-key="manual_category" aria-label="About manual item category">i</button></div>
+      <div class="field-help-wrap full"><label class="pos-field"><span class="field-label-text">Description <span class="optional-note">Optional</span></span><textarea id="manual-description" maxlength="255" rows="2" placeholder="Short item note"></textarea></label><button class="help-trigger" type="button" data-help-key="manual_description" aria-label="About item description">i</button></div>
+      {% if current_role in ('Owner', 'Staff') %}
+      <div class="manual-save-area full">
+        <button id="toggle-save-product" class="text-button" type="button">Save this item in the permanent product catalog</button>
+        <button class="help-trigger" type="button" data-help-key="manual_save_permanent" aria-label="About saving a permanent product">i</button>
+        <div id="permanent-product-fields" class="pos-form-grid" hidden>
+          <div class="field-help-wrap"><label class="pos-field"><span class="field-label-text">Unit cost</span><input id="manual-cost" type="number" min="0" step="0.01" value="0"></label><button class="help-trigger" type="button" data-help-key="manual_unit_cost" aria-label="About permanent product unit cost">i</button></div>
+          <div class="field-help-wrap"><label class="pos-field"><span class="field-label-text">Starting stock</span><input id="manual-stock" type="number" min="0" step="0.001" value="1"></label><button class="help-trigger" type="button" data-help-key="manual_starting_stock" aria-label="About starting stock">i</button></div>
+          <div class="field-help-wrap"><label class="pos-field"><span class="field-label-text">Reorder level</span><input id="manual-reorder" type="number" min="0" step="0.001" value="0"></label><button class="help-trigger" type="button" data-help-key="manual_reorder" aria-label="About reorder level">i</button></div>
+          <div class="field-help-wrap"><label class="pos-field"><span class="field-label-text">Barcode <span class="optional-note">Optional</span></span><input id="manual-barcode" maxlength="64" placeholder="Leave blank if none"></label><button class="help-trigger" type="button" data-help-key="manual_barcode" aria-label="About permanent product barcode">i</button></div>
+          <p class="form-hint full">No barcode is created automatically. The starting stock must cover this sale's quantity.</p>
+        </div>
+        {% endif %}
+      </div>
+      <div class="modal-form-actions full">
+        <button class="button secondary" data-close-modal="manual-item-modal" type="button">Cancel</button>
+        <button id="manual-submit" class="button pos-blue" type="submit">Add temporary item</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div id="weighed-item-modal" class="pos-modal" role="dialog" aria-modal="true" aria-labelledby="weighed-title" hidden>
+  <section class="pos-dialog compact-dialog">
+    <div class="modal-heading"><div><div class="eyebrow">WEIGHED ITEM</div><h2 id="weighed-title">Add a weighed item</h2></div><button class="icon-button" data-close-modal="weighed-item-modal" type="button" aria-label="Close">×</button></div>
+    <p class="dialog-copy">Enter the weight and the price per selected unit. The total is calculated automatically.</p>
+    <form id="weighed-item-form" class="pos-form-grid">
+      <div class="field-help-wrap full"><label class="pos-field"><span class="field-label-text">Product name</span><input id="weighed-name" maxlength="160" required placeholder="e.g. Apples"></label><button class="help-trigger" type="button" data-help-key="weighed_name" aria-label="About weighed item name">i</button></div>
+      <div class="field-help-wrap"><label class="pos-field"><span class="field-label-text">Weight</span><input id="weighed-quantity" type="number" min="0.001" step="0.001" required inputmode="decimal" placeholder="0.500"></label><button class="help-trigger" type="button" data-help-key="weighed_quantity" aria-label="About weighed quantity">i</button></div>
+      <div class="field-help-wrap"><label class="pos-field"><span class="field-label-text">Unit</span><select id="weighed-unit"><option value="Kilograms (kg)">Kilograms (kg)</option><option value="Grams (g)">Grams (g)</option></select></label><button class="help-trigger" type="button" data-help-key="weighed_unit" aria-label="About weight unit">i</button></div>
+      <div class="field-help-wrap full"><label class="pos-field"><span class="field-label-text">Price per selected unit (₱)</span><input id="weighed-price" type="number" min="0" step="0.01" required inputmode="decimal" placeholder="120.00"></label><button class="help-trigger" type="button" data-help-key="weighed_price" aria-label="About price per weight unit">i</button></div>
+      <div class="weighed-total full">Estimated line total <strong id="weighed-total">₱0.00</strong></div>
+      <div class="modal-form-actions full"><button class="button secondary" data-close-modal="weighed-item-modal" type="button">Cancel</button><button class="button pos-blue" type="submit">Add weighed item</button></div>
+    </form>
+  </section>
+</div>
+
+<div id="item-discount-modal" class="pos-modal" role="dialog" aria-modal="true" aria-labelledby="item-discount-title" hidden>
+  <section class="pos-dialog compact-dialog">
+    <div class="modal-heading"><div><div class="eyebrow">PRODUCT DISCOUNT</div><h2 id="item-discount-title">Discount selected items</h2></div><button class="icon-button" data-close-modal="item-discount-modal" type="button" aria-label="Close">×</button></div>
+    <p class="dialog-copy">Applies only to selected cart lines.</p>
+    <form id="discount-form" class="pos-form-grid">
+      <div class="field-help-wrap"><label class="pos-field"><span class="field-label-text">Discount type</span><select id="modal-discount-type"><option value="percent">Percentage</option><option value="fixed">Fixed amount per line</option></select></label><button class="help-trigger" type="button" data-help-key="discount_type" aria-label="About item discount type">i</button></div>
+      <div class="field-help-wrap"><label class="pos-field"><span class="field-label-text">Value</span><input id="modal-discount-value" type="number" min="0.01" step="0.01" required></label><button class="help-trigger" type="button" data-help-key="discount_value" aria-label="About item discount value">i</button></div>
+      <div class="modal-form-actions full"><button class="button secondary" data-close-modal="item-discount-modal" type="button">Cancel</button><button class="button pos-blue" type="submit">Apply discount</button></div>
+    </form>
+  </section>
+</div>
+
+<div id="sale-complete-modal" class="pos-modal" role="dialog" aria-modal="true" aria-labelledby="sale-complete-title" hidden>
+  <section class="pos-dialog compact-dialog success-dialog">
+    <div class="success-check" aria-hidden="true">✓</div>
+    <div class="eyebrow">CASH PAYMENT COMPLETE</div>
+    <h2 id="sale-complete-title">Sale saved successfully</h2>
+    <p id="sale-complete-summary" class="dialog-copy"></p>
+    <div class="dialog-actions">
+      <a id="receipt-link" class="button pos-blue" href="#" target="_blank" rel="noopener">Preview / Print receipt</a>
+      <button class="button secondary" data-close-modal="sale-complete-modal" type="button">Start next sale</button>
+    </div>
+  </section>
+</div>
+
+<div id="product-info-modal" class="pos-modal" role="dialog" aria-modal="true" aria-labelledby="product-info-title" hidden>
+  <section class="pos-dialog compact-dialog">
+    <div class="modal-heading"><div><div class="eyebrow">PRODUCT INFORMATION</div><h2 id="product-info-title">Product details</h2></div><button class="icon-button" data-close-modal="product-info-modal" type="button" aria-label="Close">×</button></div>
+    <div id="product-info-content" class="product-info-content"></div>
+  </section>
+</div>
+{% endblock %}

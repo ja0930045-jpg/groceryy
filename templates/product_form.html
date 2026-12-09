@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block body_class %}product-form-page{% endblock %}
+{% block head %}
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
+<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js" defer></script>
+<script src="{{ url_for('static', filename='js/barcode-camera.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/product-form.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+{% set selected_unit = selected_unit|default('Pieces', true) %}
+<header class="product-form-heading">
+  <div class="form-title-group">
+    <span class="form-title-icon" aria-hidden="true">▣</span>
+    <div><div class="eyebrow">PRODUCT CATALOG</div><h1>{{ page_title }}</h1><p class="muted">Add clear product details so stock and sales stay accurate.</p></div>
+  </div>
+  <details class="help-menu">
+    <summary class="button secondary">ⓘ Need Help?</summary>
+    <div class="help-menu-popover">
+      <button type="button" data-help-topic="registration">Product registration guide</button>
+      <button type="button" data-help-topic="barcode">Barcode scanning guide</button>
+      <button type="button" data-help-topic="prices">Understanding product prices</button>
+      <button type="button" data-help-topic="stock">Understanding stock quantities</button>
+      <button type="button" data-start-tutorial>First-time user tutorial</button>
+    </div>
+  </details>
+</header>
+
+<form id="product-form" class="product-form-card" method="post" data-product-id="{{ product_id|default('') }}" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if unit_locked %}<input type="hidden" name="unit" value="{{ selected_unit }}">{% endif %}
+  <div class="product-fields">
+    <div class="product-field full" data-tour="name">
+      <div class="field-label-row">
+        <label for="product-name">Product name <span class="required-mark">*</span></label>
+        <span class="info-wrap"><button class="info-button" type="button" aria-label="About product name" aria-expanded="false">i</button><span class="field-tooltip" role="tooltip" hidden>Enter the name of the product you want to sell.</span></span>
+      </div>
+      <input id="product-name" name="name" maxlength="160" value="{{ item.name if item else '' }}" placeholder="e.g. Whole milk 1 L" autocomplete="off" required autofocus>
+      <small class="field-helper"><span aria-hidden="true">✦</span> Use the product name customers recognize.</small>
+    </div>
+
+    <div class="product-field" data-tour="category">
+      <div class="field-label-row">
+        <label for="product-category">Category</label>
+        <span class="info-wrap"><button class="info-button" type="button" aria-label="About category" aria-expanded="false">i</button><span class="field-tooltip" role="tooltip" hidden>Select the category that best describes your product.</span></span>
+      </div>
+      <select id="product-category" name="category_id" data-new-category-value="{{ category_new_value }}" required>
+        {% for category in categories %}
+        <option value="{{ category.id }}" {{ 'selected' if category.id|string == selected_category_id|string else '' }}>{{ category.icon }} {{ category.name }}</option>
+        {% endfor %}
+        {% if current_role == 'Owner' %}
+        <option value="{{ category_new_value }}" {{ 'selected' if selected_category_id == category_new_value else '' }}>＋ Create a new category</option>
+        {% endif %}
+      </select>
+      <div id="new-category-wrap" class="new-category-wrap" {% if selected_category_id != category_new_value %}hidden{% endif %}>
+        <input id="new-category" name="new_category" maxlength="100" value="{{ new_category }}" placeholder="Enter new category">
+        <select id="new-category-icon" name="new_category_icon" aria-label="New category icon">
+          {% for icon, label in category_icons %}
+          <option value="{{ icon }}" {{ 'selected' if new_category_icon == icon else '' }}>{{ icon }} {{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% if current_role == 'Owner' %}
+      <a class="category-manage-link" href="{{ url_for('manage_categories') }}" target="_blank" rel="noopener">Manage categories ↗</a>
+      {% endif %}
+      <small class="field-helper"><span aria-hidden="true">◆</span> Choose a store category or leave it Uncategorized.</small>
+    </div>
+
+    <div class="product-field" data-tour="barcode">
+      <div class="field-label-row">
+        <label for="product-barcode">Barcode <span class="optional-mark">Optional</span></label>
+        <span class="info-wrap"><button class="info-button" type="button" aria-label="About barcode" aria-expanded="false">i</button><span class="field-tooltip" role="tooltip" hidden>Scan the product's barcode or enter it manually. Products without barcodes can also be registered.</span></span>
+      </div>
+      <div class="barcode-input-group">
+        <input id="product-barcode" name="barcode" maxlength="64" value="{{ item.barcode if item else initial_barcode|default('') }}" placeholder="Scan or enter barcode" autocomplete="off">
+        <button id="scan-product-barcode" class="button scan-button" type="button"><span aria-hidden="true">▦</span> Scan</button>
+        <button class="help-trigger" type="button" data-help-key="product_scan" aria-label="About scanning a product barcode">i</button>
+      </div>
+      <small id="barcode-feedback" class="field-helper" aria-live="polite"><span aria-hidden="true">⌁</span> Use the code printed on the product. Leave blank if it has no barcode.</small>
+    </div>
+
+    <div class="product-field" data-tour="selling-price">
+      <div class="field-label-row">
+        <label for="selling-price">Selling price <span class="required-mark">*</span></label>
+        <span class="info-wrap"><button class="info-button" type="button" aria-label="About selling price" aria-expanded="false">i</button><span class="field-tooltip" role="tooltip" hidden>The amount customers will pay when purchasing this product.</span></span>
+      </div>
+      <div class="currency-input"><span aria-hidden="true">₱</span><input id="selling-price" name="price" type="number" step="0.01" min="0" inputmode="decimal" value="{{ item.price if item else '' }}" placeholder="0.00" required></div>
+      <small class="field-helper"><span aria-hidden="true">₱</span> The customer price for one selected unit.</small>
+    </div>
+
+    <div class="product-field" data-tour="unit-cost">
+      <div class="field-label-row">
+        <label for="unit-cost">Unit cost</label>
+        <span class="info-wrap"><button class="info-button" type="button" aria-label="About unit cost" aria-expanded="false">i</button><span class="field-tooltip" role="tooltip" hidden>How much you paid to purchase one unit of this product.</span></span>
+      </div>
+      <div class="currency-input"><span aria-hidden="true">₱</span><input id="unit-cost" name="cost" type="number" step="0.01" min="0" inputmode="decimal" value="{{ item.cost if item else '0.00' }}" placeholder="0.00"></div>
+      <small class="field-helper"><span aria-hidden="true">↗</span> Your purchase cost for one selected unit.</small>
+    </div>
+
+    <section class="profit-card" aria-live="polite" aria-label="Estimated profit">
+      <span class="profit-icon" aria-hidden="true">₱</span>
+      <div class="profit-main"><span class="profit-kicker">Estimated profit</span><strong id="profit-value">Enter both prices to calculate</strong><small>Per unit · before other business expenses</small></div>
+      <div class="profit-breakdown"><span>Selling price <strong id="profit-selling">₱0.00</strong></span><span>Unit cost <strong id="profit-cost">₱0.00</strong></span></div>
+    </section>
+
+    <div class="product-field" data-tour="stock">
+      <div class="field-label-row">
+        <label for="current-stock">Current stock <span class="required-mark">*</span></label>
+        <span class="info-wrap"><button class="info-button" type="button" aria-label="About current stock" aria-expanded="false">i</button><span class="field-tooltip" role="tooltip" hidden>The quantity of this product currently available in your store.</span></span>
+      </div>
+      <input id="current-stock" name="stock" type="number" step="0.001" min="0" inputmode="decimal" value="{{ item.stock if item else '0.000' }}" required>
+      <small class="field-helper"><span aria-hidden="true">▣</span> Enter whole or decimal quantities, like 12 or 1.5.</small>
+    </div>
+
+    <div class="product-field" data-tour="unit">
+      <div class="field-label-row">
+        <label for="product-unit">Stock unit <span class="required-mark">*</span></label>
+        <span class="info-wrap"><button class="info-button" type="button" aria-label="About stock unit" aria-expanded="false">i</button><span class="field-tooltip" role="tooltip" hidden>Choose the unit used for this product's stock and sales quantities.</span></span>
+      </div>
+      <select id="product-unit" name="unit" {% if unit_locked %}disabled{% endif %} required>
+        {% for unit in product_units %}
+        <option value="{{ unit }}" {{ 'selected' if selected_unit == unit else '' }}>{{ unit }}</option>
+        {% endfor %}
+      </select>
+      {% if unit_locked %}<small class="field-helper">Unit is locked because this product has sales. Create a new product to use a different unit.</small>
+      {% else %}<small class="field-helper"><span aria-hidden="true">◇</span> Choose how this product is counted or measured.</small>{% endif %}
+    </div>
+
+    <div class="product-field" data-tour="reorder">
+      <div class="field-label-row">
+        <label for="reorder-level">Reorder level <span class="required-mark">*</span></label>
+        <span class="info-wrap"><button class="info-button" type="button" aria-label="About reorder level" aria-expanded="false">i</button><span class="field-tooltip" role="tooltip" hidden>Set the minimum stock quantity that triggers a restocking alert.</span></span>
+      </div>
+      <input id="reorder-level" name="reorder_level" type="number" step="0.001" min="0" inputmode="decimal" value="{{ item.reorder_level if item else '0.000' }}" required>
+      <small class="field-helper"><span aria-hidden="true">♟</span> Get an alert when stock reaches this amount.</small>
+    </div>
+  </div>
+
+  <section class="product-guides" aria-label="Product help">
+    <article class="guide-card" data-tour="barcode-guide"><span class="guide-icon blue">▦</span><div><h3>Barcode Scanning Guide</h3><p>Use your camera to scan a barcode or enter it manually.</p><button class="guide-link" type="button" data-help-topic="barcode">Learn more →</button></div></article>
+    <article class="guide-card"><span class="guide-icon green">₱</span><div><h3>Automatic Profit</h3><p>We calculate estimated profit from selling price and unit cost.</p><button class="guide-link" type="button" data-help-topic="prices">Understand prices →</button></div></article>
+    <article class="guide-card"><span class="guide-icon violet">◇</span><div><h3>Stock Units</h3><p>Track pieces, packs, bottles, kilograms, liters, and more.</p><button class="guide-link" type="button" data-help-topic="stock">Understand stock →</button></div></article>
+    <article class="guide-card tutorial-card"><span class="guide-icon amber">✦</span><div><h3>First-Time User Guide</h3><p>Learn how to add products, scan barcodes, and manage stock.</p><button class="guide-link" type="button" data-start-tutorial>Start tutorial →</button></div></article>
+  </section>
+
+  <div class="form-actions">
+    <a id="cancel-product" class="button secondary" href="{{ url_for('products') }}">Cancel</a>
+    <button class="help-trigger" type="button" data-help-key="product_cancel" aria-label="About cancelling product changes">i</button>
+    <button id="save-product" class="button primary" type="submit">{{ "Save changes" if item else "Add Product" }} <span aria-hidden="true">→</span></button>
+    <button class="help-trigger" type="button" data-help-key="product_save" aria-label="About saving a product">i</button>
+  </div>
+</form>
+
+<div id="product-camera-modal" class="camera-modal" role="dialog" aria-modal="true" aria-labelledby="product-camera-title" hidden>
+  <section class="camera-dialog product-camera-dialog">
+    <div class="camera-dialog-heading"><div><div class="eyebrow">BARCODE SCANNER</div><h2 id="product-camera-title">Scan product barcode</h2></div><button id="close-product-camera" class="icon-button camera-close" type="button" aria-label="Close camera">×</button></div>
+    <p id="product-camera-status" class="camera-status" role="status" aria-live="polite">Allow camera access to start scanning.</p>
+    <label class="camera-picker-label" for="product-camera-picker" hidden>Camera</label>
+    <select id="product-camera-picker" class="camera-picker" aria-label="Choose camera" hidden></select>
+    <div class="camera-preview"><video id="product-camera-video" playsinline autoplay muted></video><span class="camera-reticle" aria-hidden="true"></span></div>
+    <div class="camera-actions"><button id="start-product-camera" class="button primary" type="button">Start camera</button><button id="stop-product-camera" class="button secondary" type="button" disabled>Stop camera</button></div>
+    <p class="camera-hint">Keep the full barcode steady, sharp, and well lit. Video stays on this device.</p>
+  </section>
+</div>
+
+<div id="product-help-modal" class="help-modal" role="dialog" aria-modal="true" aria-labelledby="product-help-title" hidden>
+  <section class="help-dialog"><button id="close-product-help" class="icon-button help-close" type="button" aria-label="Close help">×</button><div class="eyebrow">CARTWISE HELP</div><h2 id="product-help-title"></h2><div id="product-help-content" class="help-content"></div><button class="button primary" type="button" data-close-help>Got it</button></section>
+</div>
+
+<div id="product-tour-modal" class="help-modal tour-modal" role="dialog" aria-modal="true" aria-labelledby="tour-title" hidden>
+  <section class="help-dialog tour-dialog"><button id="close-product-tour" class="icon-button help-close" type="button" aria-label="Close tutorial">×</button><div class="eyebrow" id="tour-progress">STEP 1 OF 6</div><h2 id="tour-title">First-Time User Guide</h2><p id="tour-description" class="help-content"></p><div class="tour-actions"><button id="tour-back" class="button secondary" type="button">← Back</button><button id="tour-skip" class="button secondary" type="button">Skip</button><button id="tour-next" class="button primary" type="button">Next →</button><button id="tour-finish" class="button primary" type="button" hidden>Finish</button></div></section>
+</div>
+{% endblock %}

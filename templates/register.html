@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block auth_content %}
+<main class="auth-page">
+  <div class="auth-art"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-card"><span class="art-icon">✳</span><div class="art-title">A fresh start<br>for your store.</div><div class="art-caption">See what is in stock. Know what is selling.</div><div class="art-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="art-note">Made for the people behind the counter.</div></div>
+  <section class="auth-panel"><a class="brand auth-brand" href="{{ url_for('login') }}"><span class="brand-mark">C</span><span>Cartwise</span></a><div class="auth-form-wrap"><div class="eyebrow">GET STARTED</div><h1>Create your account</h1><p class="muted">Create your own private store to manage products, inventory, and sales.</p>
+    <form method="post" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Username<input name="username" minlength="3" maxlength="32" autocomplete="username" required></label>
+      <label>Password<input type="password" name="password" minlength="8" autocomplete="new-password" required><small>Use at least 8 characters.</small></label>
+      <button class="button primary wide" type="submit">Create account <span>→</span></button>
+    </form>
+    <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+  </div><div class="auth-foot">Your inventory starts here.</div></section>
+</main>
+{% endblock %}

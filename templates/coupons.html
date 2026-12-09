@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Coupons{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">PROMOTIONS</div><h1>Coupons</h1><p class="muted">Create and manage validated customer coupon codes.</p></div></div>
+<div class="content-grid coupon-admin-grid">
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Create a coupon</h2><p>Coupon rules are rechecked when a sale is completed.</p></div><button class="help-trigger" type="button" data-help-key="coupon_admin_rules" aria-label="About coupon rules">i</button></div>
+    <form class="form-stack admin-form-grid" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="field-help-wrap"><label><span class="field-label-text">Coupon code</span><input name="code" maxlength="64" required placeholder="e.g. SAVE10"></label><button class="help-trigger" type="button" data-help-key="coupon_admin_code" aria-label="About coupon code">i</button></div>
+        <div class="field-help-wrap"><label><span class="field-label-text">Discount type</span><select name="discount_type"><option value="percent">Percentage</option><option value="fixed">Fixed amount (₱)</option></select></label><button class="help-trigger" type="button" data-help-key="coupon_admin_type" aria-label="About coupon discount type">i</button></div>
+        <div class="field-help-wrap"><label><span class="field-label-text">Discount value</span><input name="discount_value" type="number" min="0.01" step="0.01" required></label><button class="help-trigger" type="button" data-help-key="coupon_admin_value" aria-label="About coupon discount value">i</button></div>
+        <div class="field-help-wrap"><label><span class="field-label-text">Minimum purchase (₱)</span><input name="min_purchase" type="number" min="0" step="0.01" value="0"></label><button class="help-trigger" type="button" data-help-key="coupon_admin_minimum" aria-label="About coupon minimum purchase">i</button></div>
+        <div class="field-help-wrap"><label><span class="field-label-text">Maximum discount (₱) <span class="optional-mark">Optional</span></span><input name="max_discount" type="number" min="0.01" step="0.01"></label><button class="help-trigger" type="button" data-help-key="coupon_admin_maximum" aria-label="About coupon maximum discount">i</button></div>
+        <div class="field-help-wrap"><label><span class="field-label-text">Maximum uses</span><input name="max_uses" type="number" min="1" step="1" value="1" required></label><button class="help-trigger" type="button" data-help-key="coupon_admin_uses" aria-label="About coupon usage limit">i</button></div>
+        <div class="field-help-wrap full"><label><span class="field-label-text">Expires at <span class="optional-mark">Optional</span></span><input name="expires_at" type="datetime-local"></label><button class="help-trigger" type="button" data-help-key="coupon_admin_expiry" aria-label="About coupon expiration">i</button></div>
+        <button class="button primary full" type="submit">Create coupon</button>
+    </form>
+  </section>
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Existing coupons</h2><p>{{ coupons|length }} coupon codes.</p></div><button class="help-trigger" type="button" data-help-key="coupon_toggle" aria-label="About managing coupons">i</button></div>
+    {% if coupons %}<div class="table-wrap"><table><thead><tr><th>Code</th><th>Discount</th><th>Uses</th><th>Status</th><th></th></tr></thead><tbody>
+    {% for coupon in coupons %}<tr><td class="strong">{{ coupon.code }}<small class="table-subtext">{% if coupon.expires_at %}Expires {{ coupon.expires_at.strftime("%b %d, %Y") }}{% else %}No expiry{% endif %}</small></td><td>{% if coupon.discount_type == 'percent' %}{{ "%.2f"|format(coupon.discount_value) }}%{% else %}₱{{ "%.2f"|format(coupon.discount_value) }}{% endif %}<small class="table-subtext">Min ₱{{ "%.2f"|format(coupon.min_purchase) }}{% if coupon.max_discount %} · Max ₱{{ "%.2f"|format(coupon.max_discount) }}{% endif %}</small></td><td>{{ coupon.used_count }} / {{ coupon.max_uses }}</td><td><span class="status-badge {{ 'good' if coupon.is_active else 'warning' }}">{{ 'Active' if coupon.is_active else 'Inactive' }}</span></td><td><form method="post" action="{{ url_for('toggle_coupon', coupon_id=coupon.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button secondary compact-button" type="submit">{{ 'Deactivate' if coupon.is_active else 'Activate' }}</button><button class="help-trigger" type="button" data-help-key="coupon_toggle" aria-label="About coupon activation">i</button></form></td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-state small"><strong>No coupons yet</strong><p>Create a coupon to allow customers to use a code at checkout.</p></div>{% endif %}
+  </section>
+</div>
+{% endblock %}

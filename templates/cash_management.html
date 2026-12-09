@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Cash Management{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">REGISTER OPERATIONS</div><h1>Cash management</h1><p class="muted">Open, reconcile, and review physical cash drawer sessions.</p></div>
+  {% if drawer %}<span class="drawer-indicator open"><span></span> Session #{{ drawer.id }} open</span>{% endif %}
+</div>
+
+{% if drawer %}
+<div class="metric-grid cash-metric-grid">
+  <article class="metric-card"><div class="metric-top">Opening cash <button class="help-trigger" type="button" data-help-key="drawer_opening_metric" aria-label="About opening cash">i</button></div><div class="metric-value">₱{{ "%.2f"|format(drawer.opening_cash) }}</div><div class="metric-foot">Float · {{ drawer.opened_at.strftime("%b %d, %I:%M %p") }}</div></article>
+  <article class="metric-card"><div class="metric-top">Cash sales <button class="help-trigger" type="button" data-help-key="drawer_sales_metric" aria-label="About cash sales">i</button></div><div class="metric-value">₱{{ "%.2f"|format(totals.cash_sales) }}</div><div class="metric-foot">Successful cash transactions</div></article>
+  <article class="metric-card"><div class="metric-top">Refunds <button class="help-trigger" type="button" data-help-key="drawer_refunds_metric" aria-label="About cash refunds">i</button></div><div class="metric-value">₱{{ "%.2f"|format(totals.refunds) }}</div><div class="metric-foot">Authorized cash refunds</div></article>
+  <article class="metric-card"><div class="metric-top">Expected drawer <button class="help-trigger" type="button" data-help-key="drawer_expected_metric" aria-label="About expected drawer cash">i</button></div><div class="metric-value">₱{{ "%.2f"|format(totals.expected_cash) }}</div><div class="metric-foot">Includes adjustments of ₱{{ "%.2f"|format(totals.adjustments) }}</div></article>
+</div>
+<div class="content-grid cash-content-grid">
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Close drawer session <button class="help-trigger" type="button" data-help-key="close_drawer" aria-label="About closing the drawer">i</button></h2><p>Count the physical cash, then record the actual amount.</p></div></div>
+    <div class="cash-reconcile-note">Expected cash: <strong>₱{{ "%.2f"|format(totals.expected_cash) }}</strong></div>
+    <form class="form-stack cash-operation-form" action="{{ url_for('close_cash_drawer') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field-help-wrap"><label><span class="field-label-text">Actual cash counted</span><input name="actual_cash" type="number" min="0" step="0.01" inputmode="decimal" required placeholder="0.00"></label><button class="help-trigger" type="button" data-help-key="drawer_actual" aria-label="About actual cash counted">i</button></div>
+      <button class="button primary" type="submit">Close and reconcile drawer</button>
+    </form>
+  </section>
+  {% if current_role == 'Owner' %}
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Record cash activity <button class="help-trigger" type="button" data-help-key="drawer_adjustment_type" aria-label="About cash activity">i</button></h2><p>Owner-only · entries are permanent audit records.</p></div></div>
+    <form class="form-stack cash-operation-form" action="{{ url_for('create_cash_adjustment') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field-help-wrap"><label><span class="field-label-text">Operation</span>
+        <select name="adjustment_type" id="cash-operation-type"><option value="refund">Cash refund</option><option value="adjustment">Cash adjustment</option></select>
+      </label><button class="help-trigger" type="button" data-help-key="drawer_adjustment_type" aria-label="About operation type">i</button></div>
+      <div class="field-help-wrap"><label><span class="field-label-text">Direction</span>
+        <select name="direction" id="cash-operation-direction"><option value="out">Cash out</option><option value="in">Cash in</option></select>
+      </label><button class="help-trigger" type="button" data-help-key="drawer_direction" aria-label="About cash direction">i</button></div>
+      <div class="field-help-wrap"><label><span class="field-label-text">Amount</span><input name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00"></label><button class="help-trigger" type="button" data-help-key="drawer_amount" aria-label="About cash activity amount">i</button></div>
+      <div class="field-help-wrap"><label><span class="field-label-text">Related transaction ID <span class="optional-mark">Optional</span></span><input name="sale_id" type="number" min="1" placeholder="e.g. 104"></label><button class="help-trigger" type="button" data-help-key="drawer_sale_id" aria-label="About related transaction ID">i</button></div>
+      <div class="field-help-wrap"><label><span class="field-label-text">Reason</span><input name="note" maxlength="255" minlength="3" required placeholder="Short explanation"></label><button class="help-trigger" type="button" data-help-key="drawer_reason" aria-label="About cash activity reason">i</button></div>
+      <button class="button secondary" type="submit">Record cash activity</button>
+      <small>Cash refunds and adjustments do not change product inventory.</small>
+    </form>
+  </section>
+  {% endif %}
+</div>
+<section class="panel">
+  <div class="panel-heading"><div><h2>Current session activity</h2><p>Recent cash movements for this drawer.</p></div><button class="help-trigger" type="button" data-help-key="drawer_session" aria-label="About drawer session activity">i</button></div>
+  {% if adjustments %}
+  <div class="table-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Reason</th><th>Transaction</th><th>Recorded by</th><th>Amount</th></tr></thead><tbody>
+  {% for item in adjustments %}<tr><td>{{ item.created_at.strftime("%b %d · %I:%M %p") }}</td><td>{{ item.adjustment_type|title }}</td><td>{{ item.note }}</td><td>{{ "#" ~ item.sale_id if item.sale_id else "—" }}</td><td>{{ item.username }}</td><td class="strong">{{ "−" if item.adjustment_type == 'refund' or item.amount < 0 else "+" }}₱{{ "%.2f"|format(item.amount|abs) }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty-state small"><strong>No cash activity recorded</strong><p>Refunds or adjustments will appear here.</p></div>{% endif %}
+</section>
+{% else %}
+<div class="content-grid">
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Open a cash drawer session <button class="help-trigger" type="button" data-help-key="drawer_open" aria-label="About opening a drawer session">i</button></h2><p>Enter the physical float in the till before starting checkout.</p></div></div>
+    <form class="form-stack cash-operation-form" action="{{ url_for('open_cash_drawer') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="field-help-wrap"><label><span class="field-label-text">Opening cash balance (₱)</span><input name="opening_cash" type="number" min="0" step="0.01" inputmode="decimal" required placeholder="e.g. 2,000.00"></label><button class="help-trigger" type="button" data-help-key="opening_balance" aria-label="About opening cash balance">i</button></div>
+      <button class="button primary" type="submit">Open drawer session</button>
+    </form>
+  </section>
+  <section class="panel"><div class="panel-heading"><div><h2>Cash-only register</h2><p>Every completed checkout is recorded as physical cash. A session is required before sales can be completed.</p></div><button class="help-trigger" type="button" data-help-key="drawer_session" aria-label="About drawer sessions">i</button></div><ul class="cash-guidelines"><li>Count and enter the opening float.</li><li>Cash sales are added to expected cash automatically.</li><li>The store owner records refunds or cash adjustments.</li><li>Count the till and compare it with the expected balance when closing.</li></ul></section>
+</div>
+{% endif %}
+
+<section class="panel recent-drawers">
+  <div class="panel-heading"><div><h2>Recent closed sessions</h2><p>End-of-session cash reconciliation.</p></div><button class="help-trigger" type="button" data-help-key="drawer_difference" aria-label="About drawer cash differences">i</button></div>
+  {% if recent_sessions %}<div class="table-wrap"><table><thead><tr><th>Session</th><th>Opened by</th><th>Closed by</th><th>Opened</th><th>Expected</th><th>Actual</th><th>Difference</th></tr></thead><tbody>
+  {% for item in recent_sessions %}<tr><td class="strong">#{{ item.id }}</td><td>{{ item.opener }}</td><td>{{ item.closer or "—" }}</td><td>{{ item.opened_at.strftime("%b %d, %Y · %I:%M %p") }}</td><td>₱{{ "%.2f"|format(item.expected_cash or 0) }}</td><td>₱{{ "%.2f"|format(item.actual_cash or 0) }}</td><td class="{{ 'cash-difference' if item.cash_difference else 'strong' }}">₱{{ "%.2f"|format(item.cash_difference or 0) }} <button class="help-trigger" type="button" data-help-key="drawer_difference" aria-label="About this drawer discrepancy">i</button></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-state small"><strong>No closed sessions yet</strong></div>{% endif %}
+</section>
+{% endblock %}

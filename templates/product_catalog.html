@@ -1,0 +1,127 @@
+<section class="category-dashboard" data-tour-target="product-categories" aria-label="Product categories">
+  <a class="category-card {{ 'active' if not selected_category else '' }}"
+     href="{{ url_for('products', q=search or None, sort=sort, per_page=per_page, low_stock='1' if low_stock_only else None) }}"
+     data-catalog-link aria-current="{{ 'page' if not selected_category else 'false' }}">
+    <span class="category-card-icon">▦</span>
+    <span class="category-card-copy"><strong>All Products</strong><small>{{ all_products_count }} products</small></span>
+  </a>
+  {% for category in categories %}
+  <a class="category-card {{ 'active' if selected_category and selected_category.id == category.id else '' }}"
+     href="{{ url_for('products', category_id=category.id, q=search or None, sort=sort, per_page=per_page, low_stock='1' if low_stock_only else None) }}"
+     data-catalog-link aria-current="{{ 'page' if selected_category and selected_category.id == category.id else 'false' }}">
+    <span class="category-card-icon">{{ category.icon }}</span>
+    <span class="category-card-copy"><strong>{{ category.name }}</strong><small>{{ category.active_product_count }} products</small></span>
+  </a>
+  {% endfor %}
+</section>
+
+<section class="panel catalog-panel">
+  <div class="catalog-title-row" data-tour-target="inventory-status">
+    <div>
+      <div class="eyebrow">PRODUCT LIST</div>
+      <h2>{{ selected_category.name if selected_category else ("Low stock products" if low_stock_only else "All Products") }}</h2>
+      <p class="muted">{{ total }} {{ "product" if total == 1 else "products" }}{% if search %} matching “{{ search }}”{% endif %}</p>
+    </div>
+    {% if selected_category %}<span class="catalog-category-mark">{{ selected_category.icon }}</span>{% endif %}
+  </div>
+
+  <form class="catalog-filters" data-tour-target="product-filters" method="get" action="{{ url_for('products') }}" data-catalog-form>
+    {% if category_id %}<input type="hidden" name="category_id" value="{{ category_id }}">{% endif %}
+    {% if low_stock_only %}<input type="hidden" name="low_stock" value="1">{% endif %}
+    <label class="catalog-search">
+      <span aria-hidden="true">⌕</span>
+      <input type="search" name="q" value="{{ search }}" placeholder="Search name, barcode, or category" aria-label="Search products">
+    </label>
+    <label class="catalog-select-label">Sort
+      <select name="sort" aria-label="Sort products">
+        <option value="name_asc" {{ 'selected' if sort == 'name_asc' else '' }}>Name A–Z</option>
+        <option value="name_desc" {{ 'selected' if sort == 'name_desc' else '' }}>Name Z–A</option>
+        <option value="price_asc" {{ 'selected' if sort == 'price_asc' else '' }}>Lowest price</option>
+        <option value="price_desc" {{ 'selected' if sort == 'price_desc' else '' }}>Highest price</option>
+        <option value="stock_asc" {{ 'selected' if sort == 'stock_asc' else '' }}>Lowest stock</option>
+        <option value="stock_desc" {{ 'selected' if sort == 'stock_desc' else '' }}>Highest stock</option>
+        <option value="recent" {{ 'selected' if sort == 'recent' else '' }}>Recently added</option>
+      </select>
+    </label>
+    <label class="catalog-select-label">Show
+      <select name="per_page" aria-label="Products per page">
+        {% for option in per_page_options %}
+        <option value="{{ option }}" {{ 'selected' if per_page == option else '' }}>{{ option }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="button secondary catalog-search-button" type="submit">Search</button>
+    <span class="result-count">{{ total }} results</span>
+  </form>
+
+  {% if products %}
+  <div class="table-wrap">
+    <table class="products-table">
+      <thead>
+        <tr>
+          <th>Product</th><th>Barcode</th><th>Category</th><th>Price</th><th>In stock</th>
+          <th>Stock status <button class="help-trigger" type="button" data-help-key="product_stock" aria-label="About product stock status">i</button></th>
+          <th>Actions <button class="help-trigger" type="button" data-help-key="product_actions" aria-label="About product actions">i</button></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for product in products %}
+        <tr>
+          <td>{% if current_role in ('Owner', 'Staff') %}<a class="product-link" href="{{ url_for('product_edit', product_id=product.id) }}">{% else %}<span class="product-link">{% endif %}<span class="product-avatar">{{ product.name[0]|upper }}</span><span class="strong">{{ product.name }}</span>{% if current_role in ('Owner', 'Staff') %}</a>{% else %}</span>{% endif %}</td>
+          <td class="mono">{{ product.barcode or "—" }}</td>
+          <td>{{ product.category }}</td>
+          <td>₱{{ "%.2f"|format(product.price) }}</td>
+          <td>{{ product.stock|round(3) }} {{ product.unit }}</td>
+          <td>{% if product.stock <= product.reorder_level %}<span class="status-badge warning">Restock</span>{% else %}<span class="status-badge good">In stock</span>{% endif %}</td>
+          <td>
+            {% if current_role in ('Owner', 'Staff') %}
+            <div class="row-actions">
+              <a class="icon-button" href="{{ url_for('product_edit', product_id=product.id) }}" aria-label="Edit {{ product.name }}">✎</a>
+              <form method="post" action="{{ url_for('product_archive', product_id=product.id) }}" data-confirm="Archive {{ product.name }}? It will be hidden from checkout but stay in past sales.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="icon-button danger" type="submit" aria-label="Archive {{ product.name }}">×</button>
+              </form>
+              <button class="help-trigger" type="button" data-help-key="product_archive" aria-label="About archiving {{ product.name }}">i</button>
+            </div>
+            {% else %}<span class="muted">No actions</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="catalog-pagination">
+    <span>Page {{ page }} of {{ pages }} · Showing {{ (page - 1) * per_page + 1 }}–{{ [page * per_page, total]|min }} of {{ total }}</span>
+    <nav class="pagination-pages" aria-label="Product pages">
+      {% if page > 1 %}
+      <a href="{{ url_for('products', q=search or None, category_id=category_id, sort=sort, per_page=per_page, low_stock='1' if low_stock_only else None, page=page-1) }}" data-catalog-link aria-label="Previous page">←</a>
+      {% endif %}
+      {% for page_number in page_numbers %}
+      <a class="{{ 'current' if page_number == page else '' }}"
+         href="{{ url_for('products', q=search or None, category_id=category_id, sort=sort, per_page=per_page, low_stock='1' if low_stock_only else None, page=page_number) }}"
+         data-catalog-link aria-current="{{ 'page' if page_number == page else 'false' }}">{{ page_number }}</a>
+      {% endfor %}
+      {% if page < pages %}
+      <a href="{{ url_for('products', q=search or None, category_id=category_id, sort=sort, per_page=per_page, low_stock='1' if low_stock_only else None, page=page+1) }}" data-catalog-link aria-label="Next page">→</a>
+      {% endif %}
+    </nav>
+  </div>
+  {% else %}
+  <div class="empty-state catalog-empty">
+    <span>▤</span>
+    {% if search %}
+    <strong>No matching products found.</strong>
+    <p>Try a different search or clear the search to see this category.</p>
+    <a href="{{ url_for('products', category_id=category_id, sort=sort, per_page=per_page, low_stock='1' if low_stock_only else None) }}" data-catalog-link>Clear search</a>
+    {% elif selected_category and selected_category.active_product_count == 0 and not low_stock_only %}
+    <strong>No products in this category yet.</strong>
+    <p>Add a product and assign it to {{ selected_category.name }}.</p>
+    {% if current_role in ('Owner', 'Staff') %}<a href="{{ url_for('product_new') }}">Add Product →</a>{% endif %}
+    {% else %}
+    <strong>{{ "No low-stock products" if low_stock_only else "Your catalog is empty" }}</strong>
+    <p>{{ "No products match the current filters." if low_stock_only else "Add products and organize them into categories." }}</p>
+    {% if not low_stock_only and current_role in ('Owner', 'Staff') %}<a href="{{ url_for('product_new') }}">Add your first product →</a>{% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+</section>

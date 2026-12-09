@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">STORE PERFORMANCE</div><h1>Reports</h1><p class="muted">Cash sales and best-selling items for the selected period.</p></div><div class="help-action-row"><a class="button secondary" href="{{ url_for('sales') }}">Transaction history</a><button class="help-trigger" type="button" data-help-key="reports" aria-label="About sales reports">i</button></div></div>
+<section class="panel report-filter-panel">
+  <form class="report-filter-form" method="get">
+    <label>From <input type="date" name="start" value="{{ start_date }}"></label>
+    <label>To <input type="date" name="end" value="{{ end_date }}"></label>
+    <button class="button primary" type="submit">Apply dates</button>
+    <a class="button secondary" href="{{ url_for('reports') }}">Clear</a>
+    <button class="help-trigger" type="button" data-help-key="report_dates" aria-label="About report date filters">i</button>
+  </form>
+</section>
+<div class="metric-grid">
+  <article class="metric-card"><div class="metric-top">Cash sales <button class="help-trigger" type="button" data-help-key="report_cash_sales" aria-label="About report cash sales">i</button></div><div class="metric-value">₱{{ "%.2f"|format(summary.cash_sales) }}</div><div class="metric-foot">Completed cash payments</div></article>
+  <article class="metric-card"><div class="metric-top">Transactions <button class="help-trigger" type="button" data-help-key="report_transactions" aria-label="About report transactions">i</button></div><div class="metric-value">{{ summary.transaction_count }}</div><div class="metric-foot">Successful checkouts</div></article>
+  <article class="metric-card"><div class="metric-top">Subtotal before discounts <button class="help-trigger" type="button" data-help-key="report_subtotal" aria-label="About report subtotal">i</button></div><div class="metric-value">₱{{ "%.2f"|format(summary.subtotal) }}</div><div class="metric-foot">Before discounts and coupons</div></article>
+  <article class="metric-card"><div class="metric-top">Discounts <button class="help-trigger" type="button" data-help-key="report_discounts" aria-label="About report discounts">i</button></div><div class="metric-value">₱{{ "%.2f"|format(summary.discounts) }}</div><div class="metric-foot">Manual and coupon discounts</div></article>
+</div>
+<section class="panel">
+  <div class="panel-heading"><div><h2>Top-selling items <button class="help-trigger" type="button" data-help-key="report_top_items" aria-label="About top-selling items">i</button></h2><p>Ranked by quantity, grouped by unit.</p></div></div>
+  {% if top_items %}<div class="table-wrap"><table><thead><tr><th>Product</th><th>Quantity sold</th><th>Sales lines</th><th>Net line revenue</th></tr></thead><tbody>{% for item in top_items %}<tr><td class="strong">{{ item.product_name }}<small class="table-subtext">{{ item.unit }}</small></td><td>{{ item.quantity_sold }} {{ item.unit }}</td><td>{{ item.transactions }}</td><td class="strong">₱{{ "%.2f"|format(item.revenue) }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state small"><strong>No completed sales in this period</strong></div>{% endif %}
+</section>
+{% endblock %}

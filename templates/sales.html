@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Sales &amp; History{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">TRANSACTION HISTORY</div><h1>Sales &amp; history</h1><p class="muted">Search completed cash transactions and reprint authorized receipts.</p></div><div class="help-action-row"><a class="button primary" href="{{ url_for('pos') }}">＋ New sale</a><button class="help-trigger" type="button" data-help-key="nav_sales" aria-label="About sales history">i</button></div></div>
+<section class="panel">
+  <form class="sales-filter-form" data-tour-target="sales-filters" method="get">
+    <div class="field-help-wrap sales-search-label"><label><span class="field-label-text">Search</span><input type="search" name="q" value="{{ search }}" placeholder="Transaction ID, store account or item"></label><button class="help-trigger" type="button" data-help-key="sales_filter" aria-label="About transaction search">i</button></div>
+    <div class="field-help-wrap"><label><span class="field-label-text">From</span><input type="date" name="start" value="{{ start_date }}"></label><button class="help-trigger" type="button" data-help-key="sales_dates" aria-label="About transaction start date">i</button></div>
+    <div class="field-help-wrap"><label><span class="field-label-text">To</span><input type="date" name="end" value="{{ end_date }}"></label><button class="help-trigger" type="button" data-help-key="sales_dates" aria-label="About transaction end date">i</button></div>
+    <button class="button primary" type="submit">Search</button>
+    <a class="button secondary" href="{{ url_for('sales') }}">Clear</a>
+  </form>
+  <div class="sales-results-label">Showing up to 200 matching transactions</div>
+  {% if sales %}<div class="table-wrap" data-tour-target="sales-results"><table class="transactions-table"><thead><tr><th>Transaction</th><th>Date &amp; time</th><th>Store account</th><th>Items</th><th>Subtotal</th><th>Discounts</th><th>Total</th><th>Cash / change</th><th></th></tr></thead><tbody>
+  {% for sale in sales %}<tr>
+    <td class="strong">#{{ sale.id }}</td>
+    <td>{{ sale.created_at.strftime("%b %d, %Y · %I:%M %p") }}</td>
+    <td>{{ sale.username }}</td>
+    <td class="sale-items-summary"><strong>{{ sale.line_count }} lines</strong><small class="table-subtext">{{ sale.items_summary or "—" }}</small></td>
+    <td>₱{{ "%.2f"|format(sale.subtotal) }}</td>
+    <td>₱{{ "%.2f"|format(sale.discount_amount + sale.coupon_discount) }}</td>
+    <td class="strong">₱{{ "%.2f"|format(sale.total) }}</td>
+    <td>₱{{ "%.2f"|format(sale.cash_received) }}<small class="table-subtext">Change ₱{{ "%.2f"|format(sale.change_due) }}</small></td>
+    <td><a class="button secondary compact-button" href="{{ url_for('sale_receipt', sale_id=sale.id) }}">Receipt</a><button class="help-trigger" type="button" data-help-key="sales_receipt" aria-label="About receipt for transaction {{ sale.id }}">i</button></td>
+  </tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-state" data-tour-target="sales-results"><span>↗</span><strong>No matching transactions</strong><p>Completed sales will appear here. Try another search or date range.</p>{% if not search and not start_date and not end_date %}<a href="{{ url_for('pos') }}">Go to checkout →</a>{% endif %}</div>{% endif %}
+</section>
+{% endblock %}

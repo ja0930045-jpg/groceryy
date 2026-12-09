@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}{{ shop_branding.store_name if shop_branding else 'Cartwise' }}{% endblock %} · {{ shop_branding.store_name if shop_branding else 'SariSari Store' }}</title>
+  <script>
+    try {
+      const savedTheme = localStorage.getItem("cartwise-theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {
+      if (error.name !== "SecurityError") throw error;
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='dark-contrast-1') }}">
+  <script src="{{ url_for('static', filename='js/app.js', v='login-ui-1') }}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% if session.get('user_id') %}
+  <div class="app-shell" data-user-id="{{ session.get('user_id') }}" data-user-role="{{ current_role }}">
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('dashboard') }}">{% if shop_branding and shop_branding.logo_path %}<img class="brand-logo" src="{{ url_for('user_media', kind='shop', owner_id=shop_branding.owner_user_id, filename=shop_branding.logo_path.split('/')[-1]) }}" alt="">{% else %}<span class="brand-mark">C</span>{% endif %}<span>{{ shop_branding.store_name if shop_branding else 'Cartwise' }}</span></a>
+      <div class="nav-label">Workspace</div>
+      <nav class="main-nav" data-tour-target="sidebar-nav" aria-label="Main navigation">
+        <div class="nav-item">
+          <a data-tour-target="overview-nav" title="Overview" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">▦</span><span class="nav-label-text">Overview</span></a>
+          <button class="nav-help-trigger" type="button" data-help-key="nav_overview" aria-label="About Overview">i</button>
+        </div>
+        <div class="nav-item">
+          <a title="Checkout" class="{{ 'active' if request.endpoint == 'pos' else '' }}" href="{{ url_for('pos') }}"><span aria-hidden="true">▣</span><span class="nav-label-text">Checkout</span></a>
+          <button class="nav-help-trigger" type="button" data-help-key="nav_checkout" aria-label="About Checkout">i</button>
+        </div>
+        <div class="nav-item">
+          <a title="Products" class="{{ 'active' if request.endpoint in ('product_new', 'product_edit') or (request.endpoint == 'products' and not request.args.get('low_stock')) else '' }}" href="{{ url_for('products') }}"><span aria-hidden="true">▤</span><span class="nav-label-text">Products</span></a>
+          <button class="nav-help-trigger" type="button" data-help-key="nav_products" aria-label="About Products">i</button>
+        </div>
+        <div class="nav-item">
+          <a title="Inventory" class="{{ 'active' if request.endpoint == 'inventory' or (request.endpoint == 'products' and request.args.get('low_stock')) else '' }}" href="{{ url_for('inventory') }}"><span aria-hidden="true">◫</span><span class="nav-label-text">Inventory</span></a>
+          <button class="nav-help-trigger" type="button" data-help-key="nav_inventory" aria-label="About Inventory">i</button>
+        </div>
+        <div class="nav-item">
+          <a title="Sales and history" class="{{ 'active' if request.endpoint == 'sales' or request.endpoint == 'sale_receipt' else '' }}" href="{{ url_for('sales') }}"><span aria-hidden="true">↗</span><span class="nav-label-text">Sales &amp; history</span></a>
+          <button class="nav-help-trigger" type="button" data-help-key="nav_sales" aria-label="About Sales and history">i</button>
+        </div>
+        {% if current_role == 'Owner' %}
+        <div class="nav-item">
+          <a title="Settings" class="{{ 'active' if request.endpoint in ('settings', 'users') else '' }}" href="{{ url_for('settings') }}"><span aria-hidden="true">⚙</span><span class="nav-label-text">Settings</span></a>
+          <button class="nav-help-trigger" type="button" data-help-key="nav_settings" aria-label="About Settings">i</button>
+        </div>
+        {% endif %}
+      </nav>
+      <div class="sidebar-help-actions">
+        <button type="button" data-open-help-center>Help Center</button>
+        <button type="button" data-start-guided-tour>Start Guided Tour</button>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="account-chip">{% if profile_user and profile_user.profile_image_path %}<img class="avatar avatar-image" src="{{ url_for('user_media', kind='profile', owner_id=profile_user.id, filename=profile_user.profile_image_path.split('/')[-1]) }}" alt="">{% else %}<span class="avatar">{{ (profile_user.full_name if profile_user and profile_user.full_name else session.get('username', 'U'))[0]|upper }}</span>{% endif %}<span class="account-name">{{ profile_user.full_name if profile_user and profile_user.full_name else session.get('username') }}<small>{{ current_role }}</small></span></div>
+        <form action="{{ url_for('logout') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="logout-button" type="submit">Sign out <span>↗</span></button>
+        </form>
+      </div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar">
+        <div class="mobile-brand">{% if shop_branding and shop_branding.logo_path %}<img class="brand-logo" src="{{ url_for('user_media', kind='shop', owner_id=shop_branding.owner_user_id, filename=shop_branding.logo_path.split('/')[-1]) }}" alt="">{% else %}<span class="brand-mark">C</span>{% endif %} {{ shop_branding.store_name if shop_branding else 'Cartwise' }}</div>
+        <div class="topbar-right">
+          <button class="header-help-button" type="button" data-open-help-center>Help Center</button>
+          <button class="header-help-button" type="button" data-start-guided-tour>Start Guided Tour</button>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false"><span id="theme-icon" aria-hidden="true">☾</span><span id="theme-label">Dark</span></button>
+          <span class="live-dot"></span> {{ current_role }} workspace
+        </div>
+      </header>
+      <div class="page-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+  <div id="help-center-modal" class="help-center-modal" role="dialog" aria-modal="true" aria-labelledby="help-center-title" hidden>
+    <section class="help-center-dialog">
+      <header class="help-center-header">
+        <div><div class="eyebrow">CARTWISE SUPPORT</div><h2 id="help-center-title">Help Center</h2><p>Search simple, step-by-step guides for your store.</p></div>
+        <button class="help-close-button" type="button" data-close-help-center aria-label="Close Help Center">×</button>
+      </header>
+      <label class="help-search-label" for="help-center-search">Search help topics</label>
+      <input id="help-center-search" class="help-center-search" type="search" placeholder="Try “barcode” or “cash drawer”">
+      <div class="help-center-layout">
+        <nav id="help-topic-list" class="help-topic-list" aria-label="Help topics"></nav>
+        <article id="help-article-content" class="help-article-content" aria-live="polite"></article>
+      </div>
+    </section>
+  </div>
+  <div id="guided-tour-modal" class="guided-tour-modal" role="dialog" aria-modal="true" aria-labelledby="guided-tour-title" hidden>
+    <div id="guided-tour-spotlight" class="guided-tour-spotlight" aria-hidden="true" hidden></div>
+    <div id="guided-tour-arrow" class="guided-tour-arrow" aria-hidden="true" hidden></div>
+    <section class="guided-tour-dialog">
+      <button class="help-close-button guided-tour-close" type="button" data-close-guided-tour aria-label="Close guided tour">×</button>
+      <div class="eyebrow" id="guided-tour-progress" aria-live="polite">STEP 1 OF 12</div>
+      <div class="guided-tour-progress-track"><span id="guided-tour-progress-bar"></span></div>
+      <h2 id="guided-tour-title"></h2>
+      <p id="guided-tour-description"></p>
+      <div class="guided-tour-actions">
+        <button id="guided-tour-back" class="button secondary" type="button">← Back</button>
+        <button id="guided-tour-skip" class="button secondary" type="button">Skip</button>
+        <button id="guided-tour-next" class="button primary" type="button">Next →</button>
+        <button id="guided-tour-finish" class="button primary" type="button" hidden>Finish</button>
+      </div>
+    </section>
+  </div>
+  <script src="{{ url_for('static', filename='js/help.js') }}" defer></script>
+  {% else %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="auth-flash">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block auth_content %}{% endblock %}
+  {% endif %}
+</body>
+</html>

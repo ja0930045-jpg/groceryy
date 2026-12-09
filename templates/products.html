@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Products{% endblock %}
+{% block head %}
+<script src="{{ url_for('static', filename='js/products.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <div class="eyebrow">{{ "LOW STOCK" if low_stock_only else "CATALOG & STOCK" }}</div>
+    <h1>{{ "Inventory alerts" if low_stock_only else "Products" }}</h1>
+    <p class="muted">{{ "Products at or below their reorder level." if low_stock_only else "Browse your store catalog by category, then search, sort, or update stock." }}</p>
+  </div>
+  <div class="product-page-actions" data-tour-target="product-actions">
+    {% if current_role in ('Owner', 'Staff') %}<a class="button primary product-add-button" href="{{ url_for('product_new') }}"><span class="desktop-action-label">&#65291; Add product</span><span class="mobile-action-label"><span class="action-button-icon" aria-hidden="true">+</span><span>Add product</span></span></a>{% endif %}
+    {% if current_role == 'Owner' %}<a class="button secondary" href="{{ url_for('manage_categories') }}">Manage categories</a>{% endif %}
+    <button class="help-trigger" type="button" data-help-key="product_add" aria-label="About adding products">i</button>
+  </div>
+</div>
+<div id="product-catalog" class="product-catalog" tabindex="-1">
+  {% include "product_catalog.html" %}
+</div>
+<p id="product-catalog-status" class="catalog-status" role="status" aria-live="polite" hidden></p>
+{% endblock %}

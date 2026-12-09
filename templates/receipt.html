@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Receipt #{{ sale.id }}{% endblock %}
+{% block content %}
+<div class="page-heading receipt-screen-heading"><div><div class="eyebrow">COMPLETED CASH SALE</div><h1>Receipt #{{ sale.id }}</h1><p class="muted">Preview or print a thermal-width receipt.</p></div><div class="receipt-actions"><button class="button primary" type="button" onclick="window.print()">Print receipt</button><a class="button secondary" href="{{ url_for('sales') }}">Back to history</a></div></div>
+<article class="receipt-paper">
+  <header class="receipt-store">
+    {% if shop_branding and shop_branding.logo_path %}<img class="receipt-logo" src="{{ url_for('user_media', kind='shop', owner_id=shop_branding.owner_user_id, filename=shop_branding.logo_path.split('/')[-1]) }}" alt="{{ sale.store_name }}">{% endif %}<h2>{{ sale.store_name }}</h2>
+    {% if sale.store_address %}<p>{{ sale.store_address }}</p>{% endif %}
+    {% if shop_branding and shop_branding.store_tagline %}<p>{{ shop_branding.store_tagline }}</p>{% endif %}
+    <p>PHYSICAL CASH SALE</p>
+  </header>
+  <div class="receipt-meta"><span>Transaction</span><strong>#{{ sale.id }}</strong></div>
+  <div class="receipt-meta"><span>Date</span><strong>{{ sale.created_at.strftime("%b %d, %Y %I:%M %p") }}</strong></div>
+  <div class="receipt-meta"><span>Store account</span><strong>{{ sale.username }}</strong></div>
+  <div class="receipt-rule"></div>
+  <div class="receipt-items">
+    {% for item in items %}
+    <div class="receipt-item">
+      <strong>{{ item.product_name }}</strong>
+      {% if item.description %}<small>{{ item.description }}</small>{% endif %}
+      <div><span>{{ item.quantity }} {{ item.unit }} × ₱{{ "%.2f"|format(item.unit_price) }}</span><strong>₱{{ "%.2f"|format(item.line_total) }}</strong></div>
+      {% if item.discount_amount %}<small>Item discount: −₱{{ "%.2f"|format(item.discount_amount) }}</small>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="receipt-rule"></div>
+  <div class="receipt-meta"><span>Subtotal</span><strong>₱{{ "%.2f"|format(sale.subtotal) }}</strong></div>
+  <div class="receipt-meta"><span>Discounts</span><strong>−₱{{ "%.2f"|format(sale.discount_amount) }}</strong></div>
+  {% if sale.coupon_code %}<div class="receipt-meta"><span>Coupon {{ sale.coupon_code }}</span><strong>−₱{{ "%.2f"|format(sale.coupon_discount) }}</strong></div>{% endif %}
+  <div class="receipt-meta receipt-total"><span>TOTAL</span><strong>₱{{ "%.2f"|format(sale.total) }}</strong></div>
+  <div class="receipt-rule"></div>
+  <div class="receipt-meta"><span>Cash received</span><strong>₱{{ "%.2f"|format(sale.cash_received) }}</strong></div>
+  <div class="receipt-meta"><span>Change</span><strong>₱{{ "%.2f"|format(sale.change_due) }}</strong></div>
+  <footer class="receipt-thanks">Thank you for shopping with us!</footer>
+</article>
+{% endblock %}

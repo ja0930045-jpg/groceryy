@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-heading settings-heading"><div><div class="eyebrow">YOUR PRIVATE STORE</div><h1>Settings</h1><p class="muted">Customize your shop identity, profile, and account security.</p></div><div class="help-action-row" data-tour-target="settings-actions"><a class="button secondary" href="{{ url_for('users') }}">Staff accounts</a><button class="help-trigger" type="button" data-help-key="nav_settings" aria-label="About account settings">i</button></div></div>
+<div class="settings-sections">
+  <section class="panel settings-panel settings-branding" data-tour-target="settings-profile">
+    <div class="panel-heading"><div><h2>Shop Branding</h2><p>Your logo and shop details appear across your workspace and receipts.</p></div><span class="settings-section-icon">✦</span></div>
+    <form class="form-stack settings-form" method="post" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="branding">
+      <div class="branding-editor"><div class="branding-preview" id="shop-logo-preview">{% if store.logo_path %}<img src="{{ url_for('user_media', kind='shop', owner_id=store.owner_user_id, filename=store.logo_path.split('/')[-1]) }}" alt="Shop logo">{% else %}<span>{{ store.store_name[0]|upper }}</span>{% endif %}</div><div><label class="upload-label" for="shop_logo">Shop logo</label><p class="field-hint">PNG, JPG, or JPEG · maximum 4 MB</p><input id="shop_logo" name="shop_logo" type="file" accept="image/png,image/jpeg" data-preview-target="shop-logo-preview"><label class="check-row"><input type="checkbox" name="remove_logo" value="1"> Remove current logo</label></div></div>
+      <div class="field-help-wrap"><label><span class="field-label-text">Shop name</span><input name="store_name" maxlength="120" required value="{{ store.store_name }}"></label><button class="help-trigger" type="button" data-help-key="store_name" aria-label="About shop name">i</button></div>
+      <label><span class="field-label-text">Tagline or description</span><textarea name="store_tagline" maxlength="255" rows="3" placeholder="A short line about your shop">{{ store.store_tagline }}</textarea></label>
+      <label><span class="field-label-text">Address</span><input name="store_address" maxlength="255" value="{{ store.store_address }}" placeholder="Optional"></label>
+      <div class="form-actions"><button class="button primary" type="submit">Save branding</button><a class="button secondary" href="{{ url_for('settings') }}">Cancel</a></div>
+    </form>
+  </section>
+  <section class="panel settings-panel"><div class="panel-heading"><div><h2>My Profile</h2><p>Update the name and contact details shown in your account area.</p></div><span class="settings-section-icon">◎</span></div>
+    <form class="form-stack settings-form" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="profile">
+      <div class="branding-editor"><div class="profile-preview" id="profile-picture-preview">{% if profile.profile_image_path %}<img src="{{ url_for('user_media', kind='profile', owner_id=profile.id, filename=profile.profile_image_path.split('/')[-1]) }}" alt="Profile picture">{% else %}<span>{{ (profile.full_name or profile.username)[0]|upper }}</span>{% endif %}</div><div><label class="upload-label" for="profile_picture">Profile picture</label><p class="field-hint">PNG, JPG, or JPEG · maximum 4 MB</p><input id="profile_picture" name="profile_picture" type="file" accept="image/png,image/jpeg" data-preview-target="profile-picture-preview"><label class="check-row"><input type="checkbox" name="remove_profile" value="1"> Remove current picture</label></div></div>
+      <label><span class="field-label-text">Full name</span><input name="full_name" maxlength="120" value="{{ profile.full_name }}" placeholder="Your name"></label><label><span class="field-label-text">Username</span><input name="username" maxlength="32" required value="{{ profile.username }}" autocomplete="username"></label><label><span class="field-label-text">Email address</span><input name="email" type="email" maxlength="160" value="{{ profile.email or '' }}" placeholder="you@example.com" autocomplete="email"></label>
+      <div class="form-actions"><button class="button primary" type="submit">Save profile</button><a class="button secondary" href="{{ url_for('settings') }}">Cancel</a></div>
+    </form>
+  </section>
+  <section class="panel settings-panel"><div class="panel-heading"><div><h2>Account Security</h2><p>Change your password without exposing it in the page.</p></div><span class="settings-section-icon">⌁</span></div>
+    <form class="form-stack settings-form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="security"><label><span class="field-label-text">Current password</span><input name="current_password" type="password" required autocomplete="current-password"></label><label><span class="field-label-text">New password</span><input name="new_password" type="password" minlength="8" required autocomplete="new-password"></label><label><span class="field-label-text">Confirm new password</span><input name="confirm_password" type="password" minlength="8" required autocomplete="new-password"></label><div class="form-actions"><button class="button primary" type="submit">Update password</button><a class="button secondary" href="{{ url_for('settings') }}">Cancel</a></div></form>
+  </section>
+  <section class="panel settings-panel mobile-settings-account">
+    <div class="panel-heading"><div><h2>Account</h2><p>Sign out of your account on this device.</p></div><span class="settings-section-icon">↗</span></div>
+    <form action="{{ url_for('logout') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="button danger mobile-logout-button" type="submit">Log out</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='js/settings.js', v='profile-1') }}" defer></script>{% endblock %}

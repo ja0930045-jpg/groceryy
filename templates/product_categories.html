@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Manage Categories{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <div class="eyebrow">PRODUCT CATALOG</div>
+    <h1>Manage categories</h1>
+    <p class="muted">Categories belong to this store and help keep the product catalog organized.</p>
+  </div>
+  <a class="button secondary" href="{{ url_for('products') }}">← Back to products</a>
+</div>
+
+<section class="panel category-manager">
+  <div class="panel-heading">
+    <div><h2>Create a category</h2><p>Choose a clear name and matching icon.</p></div>
+  </div>
+  <form class="category-create-form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Category name<input name="name" maxlength="100" required placeholder="e.g. Bakery"></label>
+    <label>Icon
+      <select name="icon" aria-label="Category icon">
+        {% for icon, label in category_icons %}
+        <option value="{{ icon }}">{{ icon }} {{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="button primary" type="submit">＋ Create category</button>
+  </form>
+</section>
+
+<section class="panel category-manager">
+  <div class="panel-heading">
+    <div><h2>Your categories</h2><p>{{ categories|length }} categories · product counts include archived items.</p></div>
+  </div>
+  <div class="category-manager-list">
+    {% for category in categories %}
+    <article class="category-manager-row">
+      <div class="category-manager-identity">
+        <span class="category-card-icon">{{ category.icon }}</span>
+        <div><strong>{{ category.name }}</strong><small>{{ category.product_count }} {{ "product" if category.product_count == 1 else "products" }}</small></div>
+      </div>
+      <form class="category-edit-form" method="post" action="{{ url_for('update_category', category_id=category.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% if category.name == "Uncategorized" %}
+        <input type="hidden" name="name" value="{{ category.name }}">
+        <input value="{{ category.name }}" aria-label="Category name" disabled>
+        {% else %}
+        <input name="name" value="{{ category.name }}" maxlength="100" aria-label="Category name" required>
+        {% endif %}
+        <select name="icon" aria-label="Category icon">
+          {% for icon, label in category_icons %}
+          <option value="{{ icon }}" {{ 'selected' if category.icon == icon else '' }}>{{ icon }} {{ label }}</option>
+          {% endfor %}
+        </select>
+        <button class="button secondary" type="submit">Save</button>
+      </form>
+      {% if category.name != "Uncategorized" %}
+      <form class="category-delete-form" method="post" action="{{ url_for('delete_category', category_id=category.id) }}" data-confirm="Delete {{ category.name }}? Products will be moved to the selected category first.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% if category.product_count %}
+        <label>Move {{ category.product_count }} products to
+          <select name="target_category_id" required>
+            <option value="">Choose destination</option>
+            {% for target in categories if target.id != category.id %}
+            <option value="{{ target.id }}">{{ target.icon }} {{ target.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% endif %}
+        <button class="button danger-outline" type="submit">Delete</button>
+      </form>
+      {% else %}
+      <span class="category-system-note">Default category · cannot be deleted</span>
+      {% endif %}
+    </article>
+    {% else %}
+    <div class="empty-state small"><strong>No categories found.</strong><p>Create a category to organize products.</p></div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

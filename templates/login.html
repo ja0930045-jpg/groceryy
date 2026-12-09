@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body_class %}login-screen{% endblock %}
+{% block auth_content %}
+<main class="auth-page login-page">
+  <section class="login-hero" aria-labelledby="login-hero-title">
+    <div class="login-glow login-glow-one" aria-hidden="true"></div>
+    <div class="login-glow login-glow-two" aria-hidden="true"></div>
+    <div class="login-particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+    <a class="login-brand" href="{{ url_for('login') }}" aria-label="{{ shop_branding.store_name if shop_branding else 'SariSari Store' }} home">
+      {% if shop_branding and shop_branding.logo_path %}
+      <img class="login-brand-logo" src="{{ url_for('user_media', kind='shop', owner_id=shop_branding.owner_user_id, filename=shop_branding.logo_path.split('/')[-1]) }}" alt="">
+      {% else %}
+      <span class="login-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" focusable="false"><path d="M5 13.5h22l-2 14H7l-2-14Z"/><path d="M4 13.5 8 6h16l4 7.5M10 14v4m6-4v4m6-4v4M10 28v-6h12v6"/></svg>
+      </span>
+      {% endif %}
+      <span class="login-brand-copy"><strong>{{ shop_branding.store_name if shop_branding else 'SariSari Store' }}</strong><small>Shop Smarter. Live Better.</small></span>
+    </a>
+
+    <div class="login-hero-copy">
+      <p class="login-kicker"><span></span> YOUR STORE, MADE SIMPLE</p>
+      <h1 id="login-hero-title">Your store,<br>in <span class="good-order">good order</span><span class="login-period">.</span></h1>
+      <p class="login-hero-description">Inventory and sales, all in one place.</p>
+    </div>
+
+    <div class="store-scene" aria-label="Illustration of a Filipino sari-sari store">
+      <div class="store-halo" aria-hidden="true"></div>
+      <div class="store-platform platform-back" aria-hidden="true"></div>
+      <div class="store-platform platform-front" aria-hidden="true"></div>
+      <div class="store-parallax">
+        <div class="store-artwork">
+          <svg class="store-svg" viewBox="0 0 560 430" role="img" aria-labelledby="store-title store-description">
+            <title id="store-title">A colorful sari-sari store</title>
+            <desc id="store-description">A small Filipino neighborhood shop with a blue roof, hanging snack sachets, stocked shelves, metal window grilles, and a red counter.</desc>
+            <defs>
+              <linearGradient id="store-roof" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#65c9ff"/><stop offset=".48" stop-color="#1689d7"/><stop offset="1" stop-color="#075aa5"/></linearGradient>
+              <linearGradient id="store-awning" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#50c5ff"/><stop offset="1" stop-color="#0879ca"/></linearGradient>
+              <linearGradient id="store-wall" x1="0" x2="1"><stop stop-color="#fff5d8"/><stop offset="1" stop-color="#d9d4b8"/></linearGradient>
+              <linearGradient id="store-counter" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ef5647"/><stop offset=".5" stop-color="#bb312b"/><stop offset="1" stop-color="#87221f"/></linearGradient>
+              <linearGradient id="store-side" x1="0" x2="1"><stop stop-color="#c1b99c"/><stop offset="1" stop-color="#8f8b73"/></linearGradient>
+              <linearGradient id="store-glass" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#173d45"/><stop offset="1" stop-color="#0d282f"/></linearGradient>
+              <filter id="store-shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="11"/></filter>
+            </defs>
+            <ellipse cx="279" cy="382" rx="190" ry="20" fill="#063e39" opacity=".23" filter="url(#store-shadow)"/>
+            <g class="store-building">
+              <path d="m120 133 274-7 35 32v188H145V157Z" fill="url(#store-side)" stroke="#634d37" stroke-width="3"/>
+              <path d="m142 153 240-5 1 173H144Z" fill="url(#store-wall)" stroke="#796b50" stroke-width="3"/>
+              <path d="m390 150 30 18v161h-28Z" fill="url(#store-side)" stroke="#756a54" stroke-width="2"/>
+              <path d="m104 151 176-124 195 119-14 16-181-108-160 112Z" fill="#064b83" stroke="#092e52" stroke-width="5" stroke-linejoin="round"/>
+              <path d="m123 148 157-105 172 105-18 10-154-95-137 96Z" fill="url(#store-roof)"/>
+              <path d="m154 130 126-84 143 84" fill="none" stroke="#93dcff" stroke-width="4" opacity=".8"/>
+              <path d="m280 46 1 59m-42-31v57m84-56v55m-126-29v18m167-18v17" stroke="#0a5792" stroke-width="3" opacity=".65"/>
+              <path d="m142 150 242-4 11 48-260 3Z" fill="url(#store-awning)" stroke="#07588c" stroke-width="3"/>
+              <path d="m149 190 247 2-4 11-247-2Z" fill="#b9eaff" opacity=".62"/>
+              <path d="M147 194h245v127H147Z" fill="url(#store-glass)" stroke="#504536" stroke-width="4"/>
+              <path d="M155 225h229M155 268h229M155 304h229" stroke="#805b35" stroke-width="4"/>
+              <g class="store-products">
+                <rect x="163" y="207" width="17" height="16" rx="3" fill="#ecb34b"/><rect x="184" y="205" width="15" height="18" rx="3" fill="#dd5545"/><rect x="203" y="209" width="20" height="14" rx="3" fill="#81bd70"/><rect x="229" y="205" width="15" height="18" rx="3" fill="#ebd065"/><rect x="249" y="207" width="18" height="16" rx="3" fill="#e4773e"/><rect x="274" y="204" width="17" height="19" rx="3" fill="#48aac0"/><rect x="297" y="208" width="18" height="15" rx="3" fill="#d64c4c"/><rect x="322" y="205" width="17" height="18" rx="3" fill="#edc54f"/><rect x="345" y="207" width="19" height="16" rx="3" fill="#75b779"/>
+                <rect x="165" y="239" width="16" height="26" rx="5" fill="#e4b83a"/><rect x="186" y="235" width="15" height="30" rx="5" fill="#d85143"/><rect x="206" y="239" width="19" height="26" rx="5" fill="#56a8bf"/><rect x="232" y="235" width="16" height="30" rx="5" fill="#8bb657"/><rect x="254" y="239" width="17" height="26" rx="5" fill="#df8c37"/><rect x="278" y="235" width="18" height="30" rx="5" fill="#d84f42"/><rect x="303" y="239" width="17" height="26" rx="5" fill="#e2c34d"/><rect x="327" y="235" width="17" height="30" rx="5" fill="#5babc2"/><rect x="351" y="239" width="17" height="26" rx="5" fill="#86b761"/>
+                <rect x="164" y="277" width="18" height="24" rx="5" fill="#e8c648"/><rect x="190" y="274" width="16" height="27" rx="5" fill="#df6149"/><rect x="213" y="279" width="17" height="22" rx="5" fill="#65aebd"/><rect x="239" y="274" width="19" height="27" rx="5" fill="#d8ac42"/><rect x="270" y="276" width="14" height="25" rx="4" fill="#e45f49"/><rect x="291" y="274" width="17" height="27" rx="5" fill="#78af60"/><rect x="318" y="278" width="18" height="23" rx="5" fill="#e2bb40"/><rect x="345" y="274" width="20" height="27" rx="5" fill="#d9614e"/>
+                <path d="M183 228v7m37-7v7m37-7v7m38-7v7m39-7v7m29-7v7" stroke="#fff4cc" stroke-width="3"/>
+              </g>
+              <g class="store-grill" fill="none" stroke="#d7e9dc" stroke-width="3">
+                <path d="M158 196v124m27-124v124m27-124v124m27-124v124m27-124v124m27-124v124m27-124v124m27-124v124m27-124v124"/>
+                <path d="M148 231h248m-248 39h248m-248 40h248"/>
+              </g>
+              <path d="M134 320h270v61H134Z" fill="url(#store-counter)" stroke="#722522" stroke-width="4"/>
+              <path d="m143 328 46 47m-14-55 54 55m-15-55 54 55m-15-55 54 55m-15-55 54 55m-15-55 44 45" stroke="#ff9a76" stroke-width="3" opacity=".58"/>
+              <path d="M129 318h281v11H129Z" fill="#722523"/><path d="M143 380h255v9H143Z" fill="#5d2521"/>
+              <path d="M405 204h22v112h-22Z" fill="#b5ac8e" stroke="#70664f" stroke-width="2"/><path d="M410 214h12v39h-12Z" fill="#a5d6d3" opacity=".75"/>
+              <g class="snack-sachets" stroke="#fff1ce" stroke-width="1">
+                <path d="m153 194 20-2 3 35-20 1Z" fill="#efb82c"/><path d="m175 192 19-1 2 38-20 1Z" fill="#e84939"/><path d="m197 191 20-1 2 37-20 1Z" fill="#32a9c8"/><path d="m220 190 19-1 2 39-20 1Z" fill="#ef8130"/><path d="m244 190 20-1 2 38-20 1Z" fill="#eacb3c"/><path d="m268 189 19-1 2 39-20 1Z" fill="#db443e"/><path d="m292 189 20-1 2 38-20 1Z" fill="#3ba6c5"/><path d="m316 189 19-1 2 39-20 1Z" fill="#edb92d"/><path d="m339 190 20-1 2 39-20 1Z" fill="#e55837"/><path d="m362 191 20-1 3 39-20 1Z" fill="#45ad65"/>
+                <path d="m156 205 15-1m7 1 14-1m8 1 15-1m7 0 15-1m8 1 15-1m8 1 14-1m9 1 14-1m9 1 13-1m9 1 14-1m9 1 14-1" stroke="#fff6df" stroke-width="2"/>
+              </g>
+              <path d="M123 145 280 30l196 120" fill="none" stroke="#a9e3ff" stroke-width="3" opacity=".65"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <span class="float-token token-store" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5L3 10Zm1 0 2-6h12l2 6M8 10v4m4-4v4m4-4v4"/></svg></span>
+      <span class="float-token token-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 5-9-5Zm0 0v10l9 4 9-4V7m-9 5v9"/></svg></span>
+      <span class="float-token token-chart" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V11m6 9V6m6 14v-7m4 7H2M3 8l6-5 5 4 7-5"/></svg></span>
+      <span class="float-token token-inventory" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="7" cy="5" r="1"/><circle cx="7" cy="12" r="1"/><circle cx="7" cy="19" r="1"/></svg></span>
+      <span class="float-token token-sales" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 18 10 12l4 3 6-8"/><path d="M14 7h6v6"/></svg></span>
+      <span class="scene-spark spark-one" aria-hidden="true"></span><span class="scene-spark spark-two" aria-hidden="true"></span>
+    </div>
+
+    <div class="login-benefits" aria-label="Store management benefits">
+      <span><b aria-hidden="true">✓</b><span>Secure<br>&amp; reliable</span></span>
+      <span><b aria-hidden="true">↯</b><span>Fast<br>access</span></span>
+      <span><b aria-hidden="true">∞</b><span>Always<br>available</span></span>
+    </div>
+  </section>
+
+  <section class="login-side" aria-label="Sign in">
+    <button class="login-theme-toggle" id="login-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">
+      <span class="theme-sun" aria-hidden="true">☼</span><span class="theme-moon" aria-hidden="true">☾</span>
+    </button>
+    <div class="login-card">
+      <div class="login-card-icon" aria-hidden="true">
+        <svg viewBox="0 0 36 36"><path d="M5 15h26l-2.5 15h-21L5 15Zm-1 0 4-9h20l4 9M12 15v5m6-5v5m6-5v5M12 30v-7h12v7"/></svg>
+      </div>
+      <div class="login-welcome">
+        <p class="login-kicker">WELCOME BACK</p>
+        <h2>Welcome back!</h2>
+        <p>Sign in to continue to your store.</p>
+      </div>
+
+      <form method="post" class="login-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="login-field">
+          <label for="login-username">Username</label>
+          <span class="login-input-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.5-4 3-6 7.5-6s7 2 7.5 6"/></svg>
+            <input id="login-username" name="username" autocomplete="username" placeholder="Enter your username" required autofocus>
+          </span>
+        </div>
+        <div class="login-field">
+          <label for="login-password">Password</label>
+          <span class="login-input-wrap password-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+            <button class="password-visibility" id="password-visibility" type="button" aria-label="Show password" aria-pressed="false">
+              <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+              <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 6.2A10.7 10.7 0 0 1 12 6c6.3 0 9.5 6 9.5 6a15 15 0 0 1-3.1 3.7M6.2 6.4C3.8 8 2.5 12 2.5 12s3.2 6 9.5 6c1.2 0 2.3-.2 3.2-.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+            </button>
+          </span>
+        </div>
+        <button class="login-submit" type="submit"><span class="submit-arrow" aria-hidden="true">→</span><span>Sign in</span></button>
+      </form>
+
+      <div class="login-divider"><span></span><b>OR</b><span></span></div>
+      <p class="login-register">New to SariSari Store? <a href="{{ url_for('register') }}">Create an account <span aria-hidden="true">→</span></a></p>
+      <p class="login-security"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 6v6c0 5.2-3.7 8.5-9 10-5.3-1.5-9-4.8-9-10V6l9-4Z"/><path d="m8 12 2.5 2.5L16 9" fill="none" stroke="currentColor" stroke-width="2"/></svg> A smarter way to manage your sari-sari store.</p>
+    </div>
+    <p class="login-side-foot">A clear view of your business, every day.</p>
+  </section>
+</main>
+{% endblock %}
